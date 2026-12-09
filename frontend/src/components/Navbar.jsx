@@ -26,6 +26,9 @@ export default function Navbar() {
         {isAdmin && <NavLink to="/admin/bookings">Bookings</NavLink>}
         {isAdmin && <NavLink to="/admin/services">Services</NavLink>}
         {isAdmin && <NavLink to="/admin/payments">Payments</NavLink>}
+        {isAdmin && <NavLink to="/admin/revenue">Revenue</NavLink>}
+        {isAdmin && <NavLink to="/admin/customers">Customers</NavLink>}
+        {isAdmin && <NavLink to="/admin/audit">Audit</NavLink>}
       </div>
 
       <div className="nav-user">

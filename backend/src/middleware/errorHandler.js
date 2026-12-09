@@ -7,6 +7,36 @@ module.exports = function errorHandler(err, req, res, next) { // eslint-disable-
     return res.status(400).json({ message: 'Request body is not valid JSON.' });
   }
 
+  // Safe error codes raised by our PL/pgSQL functions and procedures.
+  // Only map codes we control; everything else falls through to the handlers below.
+  const pgCode =
+    (err.parent && err.parent.code) ||
+    (err.original && err.original.code) ||
+    err.code;
+  const pgMessage =
+    (err.parent && err.parent.message) ||
+    (err.original && err.original.message) ||
+    err.message;
+
+  if (pgCode) {
+    const statusByCode = {
+      LH400: 400,
+      LH401: 401,
+      LH403: 403,
+      LH404: 404,
+      LH409: 409,
+    };
+    if (statusByCode[pgCode]) {
+      return res.status(statusByCode[pgCode]).json({ message: pgMessage });
+    }
+    if (pgCode === 'P0002') return res.status(404).json({ message: pgMessage });
+    if (pgCode === '42501') return res.status(403).json({ message: pgMessage });
+    if (pgCode === 'P0001') return res.status(409).json({ message: pgMessage });
+    if (['22003', '22007', '22023'].includes(pgCode)) {
+      return res.status(400).json({ message: pgMessage });
+    }
+  }
+
   // Sequelize validation / unique constraint errors
   if (err.name === 'SequelizeValidationError') {
     return res.status(400).json({

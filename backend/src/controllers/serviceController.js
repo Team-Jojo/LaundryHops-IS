@@ -1,4 +1,4 @@
-const { Service, Booking } = require('../models');
+const { Service, sequelize } = require('../models');
 const { createError } = require('../utils/helpers');
 
 const UNITS = ['per_kg', 'per_item', 'fixed'];
@@ -103,18 +103,21 @@ exports.remove = async (req, res, next) => {
     const service = await Service.findByPk(req.params.id);
     if (!service) return next(createError(404, 'Service not found.'));
 
-    const bookingCount = await Booking.count({ where: { service_id: service.id } });
-    if (bookingCount > 0) {
-      return next(
-        createError(
-          409,
-          `Service has ${bookingCount} booking(s). Set it unavailable instead of deleting it.`
-        )
+    const [rows] = await sequelize.transaction(async (transaction) => {
+      return sequelize.query(
+        'CALL sp_delete_or_archive_service($1::int, $2::int, NULL)',
+        { bind: [service.id, req.user.id], transaction }
       );
-    }
+    });
+    const result = rows[0] && rows[0].p_result;
 
-    await service.destroy();
-    return res.json({ message: 'Service deleted.' });
+    return res.json({
+      message:
+        result === 'archived'
+          ? 'Service has bookings and was archived (marked unavailable).'
+          : 'Service deleted.',
+      result,
+    });
   } catch (err) {
     return next(err);
   }

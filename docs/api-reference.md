@@ -76,6 +76,7 @@ Field rules:
 | `POST` | `/bookings` | user | `service_id`, `quantity`, `delivery_date`, `time_slot`, `notes?` | `201 { "message", "booking" }` |
 | `GET` | `/bookings` | user | — | `{ "bookings": [...] }`, newest first |
 | `GET` | `/bookings/:id` | owner or admin | — | `{ "booking" }` |
+| `GET` | `/bookings/:id/history` | owner or admin | — | `{ "booking_id", "history": [...] }` |
 | `PATCH` | `/bookings/:id/cancel` | owner or admin | — | `{ "message": "Booking cancelled.", "booking" }` |
 | `PATCH` | `/bookings/:id/status` | admin | `{ "status": "<next status>" }` | `{ "message": "Booking marked as <status>.", "booking" }` |
 
@@ -112,9 +113,13 @@ Skipping a step returns `400` with the allowed values; changing a final state re
 |---|---|---|---|---|
 | `GET` | `/admin/bookings` | admin | `status?`, `date?`, `user_id?` | `{ "bookings": [...] }` |
 | `GET` | `/admin/stats` | admin | — | `{ "totals": {...}, "byStatus": {...} }` |
+| `GET` | `/admin/revenue` | admin | `start?`, `end?` or `from?`, `to?` | `{ "start", "end", "total", "daily": [...] }` |
+| `GET` | `/admin/audit-logs` | admin | `table?`, `record_id?`, `action?`, `actor?`, `from?`, `to?`, `limit?` | `{ "logs", "count" }` |
 | `GET` | `/users` | admin | — | `{ "users": [...] }` |
 
 `totals` contains `customers`, `services`, `bookings`, `revenue`, `pendingPayments`, and `todayBookings`. `byStatus` has a count for every value in `BOOKING_STATUSES`, including zeros. `/users` returns customers only, each with an added `booking_count`.
+
+Revenue endpoints accept `start/end` or the proposal-compatible `from/to` aliases. Audit filters accept table name, record ID, `INSERT`/`UPDATE`/`DELETE` action, actor user ID, start/end dates, and a limit from 1 to 200.
 
 Admin booking filters are validated: `status` must be a known booking status, `date` must be a real `YYYY-MM-DD` calendar date, and `user_id` must be a positive integer. Invalid filters return `400` instead of reaching the database.
 
