@@ -23,6 +23,8 @@ Customers browse laundry services, book a drop-off date and time slot, then trac
 | Cipreano Mellomida | QA Tester | `docs/qa/`, `docs/postman/`, `backend/scripts/smoke-test.js` |
 | Regie Inding | Project Manager | `Plan.md`, `README.md`, `TEAM_FILES.md`, `docs/database/`, `docs/milestones/`, `docs/demo-walkthrough.md` |
 
+Team profile details: [`profiles/README.md`](profiles/README.md)
+
 See [`TEAM_FILES.md`](TEAM_FILES.md) for the exact file list each member commits.
 
 ---
@@ -81,6 +83,10 @@ Team Jojo/
 │   ├── milestones/                   # phase reports & sign-offs
 │   ├── demo-walkthrough.md           # defense script
 │   └── README.md                     # documentation index
+├── profiles/                         # team profile details and GitHub metadata
+│   ├── README.md
+│   ├── team.json
+│   └── *.md                         # individual team profiles
 ├── Plan.md                           # approved project plan
 ├── TEAM_FILES.md                     # per-member file ownership
 └── README.md
