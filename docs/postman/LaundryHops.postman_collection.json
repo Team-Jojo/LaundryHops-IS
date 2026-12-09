@@ -2,9 +2,19 @@
   "info": {
     "_postman_id": "d6a1f4c2-9b7e-4c1a-8f2e-laundryhops01",
     "name": "LaundryHops API",
-    "description": "LaundryHops — Web-Based Laundry Shop Booking System (Team Jojo capstone).\n\nRun order: Health → Auth → Services → Bookings → Admin → Payments. Run the whole collection with the 'LaundryHops Local' environment so tokens and ids are captured automatically. Seeded accounts: admin@laundryhops.com/admin123, juan@example.com/juan123.",
+    "description": "LaundryHops — Web-Based Laundry Shop Booking System (Team Jojo capstone).\n\nImport this single file and run it against http://localhost:5000. Tokens and record IDs are captured automatically as collection variables. Optionally import the 'LaundryHops Local' environment to override base_url. Run order: Health → Auth → Services → Bookings → Admin → Payments. Seeded accounts: admin@laundryhops.com/admin123, juan@example.com/juan123.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:5000" },
+    { "key": "token", "value": "" },
+    { "key": "admin_token", "value": "" },
+    { "key": "service_id", "value": "" },
+    { "key": "created_service_id", "value": "" },
+    { "key": "booking_id", "value": "" },
+    { "key": "cancel_booking_id", "value": "" },
+    { "key": "payment_id", "value": "" }
+  ],
   "item": [
     {
       "name": "Health",
@@ -57,7 +67,7 @@
                   "  const json = pm.response.json();",
                   "  pm.expect(json.token).to.be.a('string');",
                   "  pm.expect(json.user.role).to.eql('customer');",
-                  "  pm.environment.set('token', json.token);",
+                  "  pm.collectionVariables.set('token', json.token);",
                   "});"
                 ]
               }
@@ -92,7 +102,7 @@
                   "pm.test('Captures customer token', function () {",
                   "  const json = pm.response.json();",
                   "  pm.expect(json.token).to.be.a('string');",
-                  "  pm.environment.set('token', json.token);",
+                  "  pm.collectionVariables.set('token', json.token);",
                   "});"
                 ]
               }
@@ -127,7 +137,7 @@
                   "pm.test('Captures admin token', function () {",
                   "  const json = pm.response.json();",
                   "  pm.expect(json.user.role).to.eql('admin');",
-                  "  pm.environment.set('admin_token', json.token);",
+                  "  pm.collectionVariables.set('admin_token', json.token);",
                   "});"
                 ]
               }
@@ -197,7 +207,7 @@
                   "  pm.expect(json.services.length).to.be.above(0);",
                   "});",
                   "if (json.services.length > 0) {",
-                  "  pm.environment.set('service_id', json.services[0].id);",
+                  "  pm.collectionVariables.set('service_id', json.services[0].id);",
                   "}"
                 ]
               }
@@ -256,7 +266,7 @@
                   "pm.test('Returns created service', function () {",
                   "  pm.expect(json.service).to.have.property('id');",
                   "});",
-                  "pm.environment.set('created_service_id', json.service.id);"
+                  "pm.collectionVariables.set('created_service_id', json.service.id);"
                 ]
               }
             }
@@ -445,8 +455,8 @@
                   "  pm.expect(json.booking.status).to.eql('pending');",
                   "  pm.expect(json.booking.payment.status).to.eql('unpaid');",
                   "});",
-                  "pm.environment.set('booking_id', json.booking.id);",
-                  "pm.environment.set('payment_id', json.booking.payment.id);"
+                  "pm.collectionVariables.set('booking_id', json.booking.id);",
+                  "pm.collectionVariables.set('payment_id', json.booking.payment.id);"
                 ]
               }
             }
@@ -482,7 +492,7 @@
                   "});",
                   "pm.test('Contains the created booking', function () {",
                   "  const json = pm.response.json();",
-                  "  const id = Number(pm.environment.get('booking_id'));",
+                  "  const id = Number(pm.collectionVariables.get('booking_id'));",
                   "  pm.expect(json.bookings.some(function (b) { return b.id === id; })).to.be.true;",
                   "});"
                 ]
@@ -515,7 +525,7 @@
                   "  pm.expect(json.booking.service).to.be.an('object');",
                   "  pm.expect(json.booking.payment).to.be.an('object');",
                   "});",
-                  "pm.environment.set('payment_id', json.booking.payment.id);"
+                  "pm.collectionVariables.set('payment_id', json.booking.payment.id);"
                 ]
               }
             }
@@ -551,7 +561,7 @@
                   "pm.test('Status is 201', function () {",
                   "  pm.response.to.have.status(201);",
                   "});",
-                  "pm.environment.set('cancel_booking_id', pm.response.json().booking.id);"
+                  "pm.collectionVariables.set('cancel_booking_id', pm.response.json().booking.id);"
                 ]
               }
             }

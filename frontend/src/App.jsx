@@ -13,6 +13,9 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminBookings from './pages/admin/AdminBookings';
 import AdminServices from './pages/admin/AdminServices';
 import AdminPayments from './pages/admin/AdminPayments';
+import AdminRevenue from './pages/admin/AdminRevenue';
+import AdminCustomers from './pages/admin/AdminCustomers';
+import AdminAudit from './pages/admin/AdminAudit';
 
 function Protected({ children, adminOnly = false }) {
   const { user, ready } = useAuth();
@@ -84,6 +87,30 @@ export default function App() {
             element={
               <Protected adminOnly>
                 <AdminPayments />
+              </Protected>
+            }
+          />
+          <Route
+            path="/admin/revenue"
+            element={
+              <Protected adminOnly>
+                <AdminRevenue />
+              </Protected>
+            }
+          />
+          <Route
+            path="/admin/customers"
+            element={
+              <Protected adminOnly>
+                <AdminCustomers />
+              </Protected>
+            }
+          />
+          <Route
+            path="/admin/audit"
+            element={
+              <Protected adminOnly>
+                <AdminAudit />
               </Protected>
             }
           />

@@ -56,6 +56,12 @@ export default function AdminDashboard() {
           <Link to="/admin/payments" className="btn btn-secondary btn-sm">
             Payments
           </Link>
+          <Link to="/admin/revenue" className="btn btn-secondary btn-sm">
+            Revenue
+          </Link>
+          <Link to="/admin/audit" className="btn btn-secondary btn-sm">
+            Audit log
+          </Link>
         </div>
       </div>
 

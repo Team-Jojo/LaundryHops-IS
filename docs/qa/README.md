@@ -36,6 +36,8 @@ For the Postman suite:
 3. Select the **LaundryHops Local** environment
 4. Run the collection top-to-bottom (Collection Runner) — token capture is automatic
 
+Full import/run guide, variable list, Newman command, and troubleshooting: [`postman/README.md`](../postman/README.md).
+
 ## Seed accounts used by tests
 
 | Role | Email | Password |

@@ -1,5 +1,4 @@
-const { Booking, Payment, Service, User } = require('../models');
-const { PAYABLE_STATUSES } = require('../constants');
+const { Booking, Payment, Service, User, sequelize } = require('../models');
 const { createError } = require('../utils/helpers');
 
 const paymentIncludes = [
@@ -48,29 +47,17 @@ exports.detail = async (req, res, next) => {
 /** PATCH /api/payments/:id — admin, marks as paid (cash on claim) */
 exports.markPaid = async (req, res, next) => {
   try {
-    const payment = await Payment.findByPk(req.params.id);
-    if (!payment) return next(createError(404, 'Payment not found.'));
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return next(createError(400, 'Invalid payment id.'));
 
-    if (payment.status === 'paid') {
-      return next(createError(409, 'Payment is already marked as paid.'));
-    }
+    await sequelize.transaction(async (transaction) => {
+      await sequelize.query('CALL sp_record_payment($1::int, $2::int)', {
+        bind: [id, req.user.id],
+        transaction,
+      });
+    });
 
-    const booking = await Booking.findByPk(payment.booking_id);
-    if (!booking) return next(createError(404, 'Booking for this payment not found.'));
-    if (!PAYABLE_STATUSES.includes(booking.status)) {
-      return next(
-        createError(
-          409,
-          `Payment can only be recorded once the booking is ready, delivered or claimed (current status: ${booking.status}).`
-        )
-      );
-    }
-
-    payment.status = 'paid';
-    payment.paid_at = new Date();
-    await payment.save();
-
-    const full = await Payment.findByPk(payment.id, { include: paymentIncludes });
+    const full = await Payment.findByPk(id, { include: paymentIncludes });
     return res.json({ message: 'Payment recorded.', payment: full });
   } catch (err) {
     return next(err);

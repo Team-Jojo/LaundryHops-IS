@@ -8,6 +8,8 @@
 
 This document is the release note for the first complete, reviewable build of LaundryHops and is also the content used for the pull request into `main`.
 
+> **Status update (2026-12-09):** this file is the historical release note for the initial build (PR #1, with the PR #2 frontend follow-up). A later backend hardening pass on `feature/backend-hardening` (PR #3, not yet merged into `main`) fixes limitation #3 and runs the smoke/Postman suites that §3 lists as unexecuted. See [§7](#7-post-hardening-update-2026-12-09) for the delta.
+
 ---
 
 ## 1. What is included
@@ -75,6 +77,8 @@ Included but **not executed in this session** because they require a running, se
 
 Run `npm run db:reset` before repeated smoke/Postman runs: both suites create bookings for the next day and slot capacity is 5.
 
+**Executed after the initial build (2026-12-09):** both suites were run against a seeded local stack — smoke **30 passed / 0 failed** and Postman **30 requests, 56 assertions, 0 failures**. See [§7](#7-post-hardening-update-2026-12-09).
+
 ---
 
 ## 4. Documentation added or clarified
@@ -93,7 +97,7 @@ These are intentional scope boundaries or follow-up items, not blockers for the 
 
 1. **Cash-only payments.** No online gateway; an admin records payment with `PATCH /payments/:id`.
 2. **Local dates.** Delivery-date validation and dashboard "today" use the server's local date; the smoke test/Postman "tomorrow" uses UTC, so runs started near midnight may disagree.
-3. **Slot capacity check is not transactional.** The count happens before the booking/payment transaction, so simultaneous requests can race. Capacity is enforced on the normal single-request path.
+3. **Slot capacity check is not transactional.** ~~The count happens before the booking/payment transaction, so simultaneous requests can race. Capacity is enforced on the normal single-request path.~~ **Fixed on `feature/backend-hardening` (PR #3): the capacity check and insert now run in one transaction serialized per date/slot. This limitation still applies to `main` until PR #3 merges.**
 4. **JWT fallback secret.** `JWT_SECRET` must be set in every deployed environment; the code falls back to `dev-secret` for local convenience.
 5. **No frontend E2E suite or lint script.** UI is covered by manual test cases; API has the smoke suite and Postman collection.
 6. **External font CDN.** Inter, Poppins, and Material Symbols load from Google Fonts; offline demos use fallback fonts and icon names may appear as text.
@@ -137,3 +141,62 @@ recording, seeded demo data, and QA/documentation assets.
 - Known limitations and follow-ups are listed in `docs/initial-build.md`.
 - Base for this PR is `main`; source is `feature/initial-build`.
 ```
+
+---
+
+## 7. Post-hardening update (2026-12-09)
+
+This section records what changed after the initial build. Nothing here is part of the original PR #1 snapshot; treat §1–§6 as the historical record and this section as the current delta.
+
+### 7.1 Where the work lives
+
+| Item | Detail |
+|---|---|
+| Branch | `feature/backend-hardening` |
+| Pull request | PR #3 — open, mergeable, based on `main` |
+| Commit | `680180e` |
+| Code changes | 7 files, +177 / −98 |
+| Documentation changes | 20 files, +5566 / −25 |
+
+### 7.2 Fixes applied
+
+- **Impossible calendar dates** (e.g. `2027-02-31`) are rejected with `400` instead of rolling over into a PostgreSQL `500`.
+- **Database errors** map to correct status codes: unique/FK conflicts → `409`, DB input errors → `400`, and `500` bodies no longer leak SQL detail.
+- **Service validation**: price must be `> 0` and is cent-rounded; blank names are rejected; names and descriptions are trimmed.
+- **Booking atomicity**: the slot-capacity check and insert run in one transaction serialized per date/slot; cancel and status updates lock the row; invalid ids return `400`; notes are trimmed.
+- **Payment atomicity**: mark-paid uses a transaction and locks both the payment and booking rows.
+- **Admin validation**: booking filters (`status`, `date`, `user_id`) are validated before querying.
+- **Frontend**: the Booking page shows an error instead of crashing when a service fails to load.
+
+Each fix has a document under [`bug-fixes/`](bug-fixes/README.md) with reproduction, root cause, changes, and verification. Issues found but intentionally left unfixed are listed in [`bug-fixes/KNOWN-ISSUES.md`](bug-fixes/KNOWN-ISSUES.md).
+
+### 7.3 Verification executed
+
+| Check | Result |
+|---|---|
+| Backend smoke suite (`npm run smoke-test`) | 30 passed, 0 failed |
+| Postman/Newman collection | 30 requests, 56 assertions, 0 failures |
+| Concurrency probe (7 parallel bookings, capacity 5) | 5 created, 2 rejected with `409`, no overbooking |
+| Full status flow (`create → confirmed → received → washing → ready → paid`) | passes |
+| Frontend production build (`npm run build`) | succeeds, 110 modules |
+
+Frontend bundle reference moved from `index-H2zpnx7Z.js` (259.11 kB) to `index-TUOwykbd.js` (260.12 kB, 83.99 kB gzip).
+
+### 7.4 Limitation status
+
+| # | Limitation | Status after hardening |
+|---|---|---|
+| 1 | Cash-only payments | Still true (by design) |
+| 2 | Local-date vs UTC "tomorrow" mismatch | Still true |
+| 3 | Slot capacity check not transactional | **Fixed on PR #3** (pending merge) |
+| 4 | JWT fallback secret `dev-secret` | Still true |
+| 5 | No frontend E2E suite or lint script | Still true |
+| 6 | External font CDN | Still true (by design) |
+| 7 | Repeated runs need a DB reset | Still true (slot capacity 5) |
+
+### 7.5 Known gaps not addressed
+
+- **No database-level `CHECK` constraints.** Quantity/price positivity is enforced in Express only, so direct SQL can bypass it.
+- **Advanced database objects are planned, not implemented.** The corrected proposal describes 5 functions, 5 procedures, 5 triggers, 5 views, `booking_status_history`, and `audit_logs`; none exist in `backend/` yet. The proposal labels them as planned.
+- **No automated tests, lint, or CI** in either package.
+- **PR #3 is not merged**, so `main` still carries limitation #3.

@@ -9,6 +9,10 @@ module.exports = (sequelize, DataTypes) => {
       Booking.belongsTo(models.User, { as: 'customer', foreignKey: 'user_id' });
       Booking.belongsTo(models.Service, { as: 'service', foreignKey: 'service_id' });
       Booking.hasOne(models.Payment, { as: 'payment', foreignKey: 'booking_id' });
+      Booking.hasMany(models.BookingStatusHistory, {
+        as: 'status_history',
+        foreignKey: 'booking_id',
+      });
     }
   }
 

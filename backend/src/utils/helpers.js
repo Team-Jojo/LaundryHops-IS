@@ -18,6 +18,10 @@ exports.todayStr = () => {
 /** Strict 'YYYY-MM-DD' string check. */
 exports.isDateStr = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
-/** Real, existing calendar date (e.g. rejects 2026-02-31). */
-exports.isValidDate = (v) =>
-  exports.isDateStr(v) && !Number.isNaN(new Date(`${v}T00:00:00`).getTime());
+/** Real, existing calendar date (e.g. rejects 2026-02-31, which JS would roll to Mar 3). */
+exports.isValidDate = (v) => {
+  if (!exports.isDateStr(v)) return false;
+  const [y, m, d] = v.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+};

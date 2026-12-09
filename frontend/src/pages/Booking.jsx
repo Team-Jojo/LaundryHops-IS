@@ -101,14 +101,30 @@ export default function Booking() {
   }
 
   if (!service && !error) return <p className="muted">Loading service…</p>;
+  if (!service) {
+    return (
+      <>
+        <div className="page-header">
+          <div>
+            <h1>Book service</h1>
+            <p className="muted">The requested service could not be loaded.</p>
+          </div>
+          <Link to="/" className="btn btn-secondary btn-sm">
+            ← Back to services
+          </Link>
+        </div>
+        {error && <div className="alert alert-error">{error}</div>}
+      </>
+    );
+  }
 
   return (
     <>
       <div className="page-header">
         <div>
-          <h1>Book: {service?.name}</h1>
+          <h1>Book: {service.name}</h1>
           <p>
-            {formatMoney(service?.price)} {unitLabel(service?.unit)}
+            {formatMoney(service.price)} {unitLabel(service.unit)}
           </p>
         </div>
         <Link to="/" className="btn btn-secondary btn-sm">

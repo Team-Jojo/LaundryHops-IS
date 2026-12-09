@@ -10,6 +10,7 @@ router.get('/slots', bookingController.getSlots);
 router.post('/', bookingController.create);
 router.get('/', bookingController.listMine);
 router.get('/:id', bookingController.detail);
+router.get('/:id/history', bookingController.history);
 router.patch('/:id/cancel', bookingController.cancel);
 router.patch('/:id/status', requireAdmin, bookingController.updateStatus);
 
