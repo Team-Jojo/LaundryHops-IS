@@ -11,7 +11,7 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="navbar">
+    <nav className="navbar" aria-label="Primary navigation">
       <Link to="/" className="brand">
         <span className="material-symbols-rounded">local_laundry_service</span>
         Laundry<span className="brand-accent">Hops</span>

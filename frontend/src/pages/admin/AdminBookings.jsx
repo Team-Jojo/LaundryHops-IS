@@ -10,6 +10,7 @@ import {
   qtyLabel,
   statusActions,
 } from '../../constants';
+import LoadingState from '../../components/LoadingState';
 
 const STATUSES = ['pending', 'confirmed', 'received', 'washing', 'ready', 'delivered', 'claimed', 'cancelled'];
 
@@ -18,6 +19,7 @@ export default function AdminBookings() {
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [date, setDate] = useState('');
+  const [busyId, setBusyId] = useState(null);
 
   const load = useCallback(() => {
     setError('');
@@ -34,23 +36,29 @@ export default function AdminBookings() {
 
   const advance = async (booking, next) => {
     if (!next) return;
+    setBusyId(booking.id);
     try {
       await api.patch(`/bookings/${booking.id}/status`, { status: next });
       toast(`Booking #${booking.id} marked as ${next}.`, 'success');
       load();
     } catch (e) {
       toast(errMsg(e), 'error');
+    } finally {
+      setBusyId(null);
     }
   };
 
   const cancel = async (booking) => {
     if (!window.confirm(`Cancel booking #${booking.id}?`)) return;
+    setBusyId(booking.id);
     try {
       await api.patch(`/bookings/${booking.id}/status`, { status: 'cancelled' });
       toast(`Booking #${booking.id} cancelled.`, 'success');
       load();
     } catch (e) {
       toast(errMsg(e), 'error');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -95,7 +103,7 @@ export default function AdminBookings() {
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
-      {!bookings && !error && <p className="muted">Loading bookings…</p>}
+      {!bookings && !error && <LoadingState label="Loading bookings…" rows={5} />}
       {bookings && bookings.length === 0 && (
         <div className="empty-state">No bookings match these filters.</div>
       )}
@@ -149,12 +157,13 @@ export default function AdminBookings() {
                             key={action}
                             className="btn btn-primary btn-sm"
                             onClick={() => advance(b, action)}
+                            disabled={busyId === b.id}
                           >
-                            → {action}
+                            {busyId === b.id ? 'Saving…' : `→ ${action}`}
                           </button>
                         ))}
                         {canCancel(b.status) && (
-                          <button className="btn btn-danger btn-sm" onClick={() => cancel(b)}>
+                          <button className="btn btn-danger btn-sm" onClick={() => cancel(b)} disabled={busyId === b.id}>
                             Cancel
                           </button>
                         )}

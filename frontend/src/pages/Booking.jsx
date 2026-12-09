@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, errMsg } from '../services/api';
 import { formatMoney, unitLabel, qtyLabel, todayStr, prettyDate } from '../constants';
+import LoadingState from '../components/LoadingState';
 
 export default function Booking() {
   const { id } = useParams();
@@ -100,7 +101,7 @@ export default function Booking() {
     );
   }
 
-  if (!service && !error) return <p className="muted">Loading service…</p>;
+  if (!service && !error) return <LoadingState label="Loading service…" rows={4} />;
   if (!service) {
     return (
       <>
