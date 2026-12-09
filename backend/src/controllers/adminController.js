@@ -1,7 +1,7 @@
 const { Op } = require('sequelize');
 const { Booking, Payment, Service, User, sequelize } = require('../models');
 const { BOOKING_STATUSES } = require('../constants');
-const { createError, todayStr } = require('../utils/helpers');
+const { createError, todayStr, isValidDate } = require('../utils/helpers');
 
 const bookingIncludes = [
   { model: Service, as: 'service' },
@@ -15,9 +15,25 @@ exports.listBookings = async (req, res, next) => {
     const where = {};
     const { status, date, user_id } = req.query;
 
-    if (status) where.status = status;
-    if (date) where.delivery_date = date;
-    if (user_id) where.user_id = user_id;
+    if (status) {
+      if (!BOOKING_STATUSES.includes(status)) {
+        return next(createError(400, `status must be one of: ${BOOKING_STATUSES.join(', ')}.`));
+      }
+      where.status = status;
+    }
+    if (date) {
+      if (!isValidDate(date)) {
+        return next(createError(400, 'date must be a valid date in YYYY-MM-DD format.'));
+      }
+      where.delivery_date = date;
+    }
+    if (user_id) {
+      const uid = Number(user_id);
+      if (!Number.isInteger(uid) || uid <= 0) {
+        return next(createError(400, 'user_id must be a valid integer.'));
+      }
+      where.user_id = uid;
+    }
 
     const bookings = await Booking.findAll({
       where,

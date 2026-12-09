@@ -5,8 +5,10 @@ const UNITS = ['per_kg', 'per_item', 'fixed'];
 
 const parsePrice = (price) => {
   const n = Number(price);
-  if (!Number.isFinite(n) || n < 0) return null;
-  return n;
+  if (!Number.isFinite(n)) return null;
+  const rounded = Math.round(n * 100) / 100;
+  if (rounded <= 0) return null;
+  return rounded;
 };
 
 /** GET /api/services — public */
@@ -34,21 +36,22 @@ exports.detail = async (req, res, next) => {
 exports.create = async (req, res, next) => {
   try {
     const { name, description, price, unit, is_available } = req.body || {};
+    const trimmedName = typeof name === 'string' ? name.trim() : '';
 
-    if (!name || price === undefined || price === null) {
+    if (!trimmedName || price === undefined || price === null) {
       return next(createError(400, 'name and price are required.'));
     }
     const parsed = parsePrice(price);
     if (parsed === null) {
-      return next(createError(400, 'price must be a positive number.'));
+      return next(createError(400, 'price must be a number greater than 0.'));
     }
     if (unit !== undefined && unit !== null && !UNITS.includes(unit)) {
       return next(createError(400, `unit must be one of: ${UNITS.join(', ')}.`));
     }
 
     const service = await Service.create({
-      name: String(name).trim(),
-      description,
+      name: trimmedName,
+      description: typeof description === 'string' ? description.trim() || null : description,
       price: parsed,
       unit: unit || 'per_kg',
       is_available: is_available !== undefined ? Boolean(is_available) : true,
@@ -68,17 +71,23 @@ exports.update = async (req, res, next) => {
 
     const { name, description, price, unit, is_available } = req.body || {};
 
-    if (price !== undefined && parsePrice(price) === null) {
-      return next(createError(400, 'price must be a positive number.'));
+    if (name !== undefined) {
+      const trimmedName = String(name).trim();
+      if (!trimmedName) return next(createError(400, 'name cannot be empty.'));
+      service.name = trimmedName;
     }
-    if (unit !== undefined && unit !== null && !UNITS.includes(unit)) {
-      return next(createError(400, `unit must be one of: ${UNITS.join(', ')}.`));
+    if (price !== undefined) {
+      const parsed = parsePrice(price);
+      if (parsed === null) return next(createError(400, 'price must be a number greater than 0.'));
+      service.price = parsed;
     }
-
-    if (name !== undefined) service.name = String(name).trim();
-    if (description !== undefined) service.description = description;
-    if (price !== undefined) service.price = parsePrice(price);
-    if (unit !== undefined && unit !== null) service.unit = unit;
+    if (unit !== undefined && unit !== null) {
+      if (!UNITS.includes(unit)) return next(createError(400, `unit must be one of: ${UNITS.join(', ')}.`));
+      service.unit = unit;
+    }
+    if (description !== undefined) {
+      service.description = typeof description === 'string' ? description.trim() || null : description;
+    }
     if (is_available !== undefined) service.is_available = Boolean(is_available);
 
     await service.save();

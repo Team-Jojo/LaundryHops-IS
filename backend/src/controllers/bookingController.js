@@ -23,7 +23,7 @@ exports.getSlots = async (req, res, next) => {
   try {
     const { date } = req.query;
     if (!isDateStr(date) || !isValidDate(date)) {
-      return next(createError(400, 'Query param "date" (YYYY-MM-DD) is required.'));
+      return next(createError(400, 'Query param "date" must be a valid date (YYYY-MM-DD).'));
     }
     if (date < todayStr()) {
       return next(createError(400, 'Date cannot be in the past.'));
@@ -77,29 +77,42 @@ exports.create = async (req, res, next) => {
       return next(createError(400, 'This service is currently unavailable.'));
     }
 
-    // Server-side slot availability validation (cancelled bookings don't count)
-    const bookedCount = await Booking.count({
-      where: { delivery_date, time_slot, status: { [Op.ne]: 'cancelled' } },
-    });
-    if (bookedCount >= SLOT_CAPACITY) {
-      return next(
-        createError(409, `The ${time_slot} slot is full on ${delivery_date}. Please pick another slot.`)
-      );
-    }
-
-    const total = Math.round(Number(service.price) * qty * 100) / 100;
-
     const booking = await sequelize.transaction(async (t) => {
+      // Serialize bookings for the same date+slot to prevent overbooking races.
+      await sequelize.query('SELECT pg_advisory_xact_lock(hashtext($1))', {
+        bind: [`slot:${delivery_date}:${time_slot}`],
+        transaction: t,
+      });
+
+      // Re-read service inside the transaction so availability/price are current.
+      const svc = await Service.findByPk(service.id, { transaction: t, lock: t.LOCK.UPDATE });
+      if (!svc) throw createError(404, 'Service not found.');
+      if (!svc.is_available) throw createError(400, 'This service is currently unavailable.');
+
+      // Server-side slot availability validation (cancelled bookings don't count)
+      const bookedCount = await Booking.count({
+        where: { delivery_date, time_slot, status: { [Op.ne]: 'cancelled' } },
+        transaction: t,
+      });
+      if (bookedCount >= SLOT_CAPACITY) {
+        throw createError(
+          409,
+          `The ${time_slot} slot is full on ${delivery_date}. Please pick another slot.`
+        );
+      }
+
+      const total = Math.round(Number(svc.price) * qty * 100) / 100;
+
       const created = await Booking.create(
         {
           user_id: req.user.id,
-          service_id: service.id,
+          service_id: svc.id,
           quantity: qty,
           delivery_date,
           time_slot,
           status: 'pending',
           total_amount: total,
-          notes,
+          notes: typeof notes === 'string' ? notes.trim() || null : notes,
         },
         { transaction: t }
       );
@@ -159,27 +172,32 @@ exports.detail = async (req, res, next) => {
 /** PATCH /api/bookings/:id/cancel — owner (pending only) or admin */
 exports.cancel = async (req, res, next) => {
   try {
-    const booking = await Booking.findByPk(req.params.id);
-    if (!booking) return next(createError(404, 'Booking not found.'));
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return next(createError(400, 'Invalid booking id.'));
 
-    const isOwner = booking.user_id === req.user.id;
-    const isAdmin = req.user.role === 'admin';
-    if (!isOwner && !isAdmin) {
-      return next(createError(403, 'You can only cancel your own bookings.'));
-    }
-    if (booking.status !== 'pending') {
-      return next(
-        createError(409, `Only pending bookings can be cancelled (current status: ${booking.status}).`)
-      );
-    }
+    const result = await sequelize.transaction(async (t) => {
+      const booking = await Booking.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
+      if (!booking) throw createError(404, 'Booking not found.');
 
-    booking.status = 'cancelled';
-    await booking.save();
+      const isOwner = booking.user_id === req.user.id;
+      const isAdmin = req.user.role === 'admin';
+      if (!isOwner && !isAdmin) {
+        throw createError(403, 'You can only cancel your own bookings.');
+      }
+      if (booking.status !== 'pending') {
+        throw createError(
+          409,
+          `Only pending bookings can be cancelled (current status: ${booking.status}).`
+        );
+      }
 
-    // No payment expected for cancelled bookings — remove the unpaid record.
-    await Payment.destroy({ where: { booking_id: booking.id } });
+      await booking.update({ status: 'cancelled' }, { transaction: t });
+      // No payment expected for cancelled bookings — remove the unpaid record.
+      await Payment.destroy({ where: { booking_id: booking.id }, transaction: t });
+      return booking;
+    });
 
-    const full = await Booking.findByPk(booking.id, { include: bookingIncludes });
+    const full = await Booking.findByPk(result.id, { include: bookingIncludes });
     return res.json({ message: 'Booking cancelled.', booking: full });
   } catch (err) {
     return next(err);
@@ -191,29 +209,29 @@ exports.updateStatus = async (req, res, next) => {
   try {
     const { status } = req.body || {};
     if (!status) return next(createError(400, 'status is required.'));
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return next(createError(400, 'Invalid booking id.'));
 
-    const booking = await Booking.findByPk(req.params.id);
-    if (!booking) return next(createError(404, 'Booking not found.'));
+    const updated = await sequelize.transaction(async (t) => {
+      const booking = await Booking.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
+      if (!booking) throw createError(404, 'Booking not found.');
 
-    const allowed = STATUS_TRANSITIONS[booking.status] || [];
-    if (allowed.length === 0) {
-      return next(
-        createError(409, `Booking is already in a final state (${booking.status}).`)
-      );
-    }
-    if (!allowed.includes(status)) {
-      return next(
-        createError(
+      const allowed = STATUS_TRANSITIONS[booking.status] || [];
+      if (allowed.length === 0) {
+        throw createError(409, `Booking is already in a final state (${booking.status}).`);
+      }
+      if (!allowed.includes(status)) {
+        throw createError(
           400,
           `Cannot move from "${booking.status}" to "${status}". Allowed: ${allowed.join(', ')}.`
-        )
-      );
-    }
+        );
+      }
 
-    booking.status = status;
-    await booking.save();
+      await booking.update({ status }, { transaction: t });
+      return booking;
+    });
 
-    const full = await Booking.findByPk(booking.id, { include: bookingIncludes });
+    const full = await Booking.findByPk(updated.id, { include: bookingIncludes });
     return res.json({ message: `Booking marked as ${status}.`, booking: full });
   } catch (err) {
     return next(err);

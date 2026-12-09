@@ -245,7 +245,7 @@ Auth: `Authorization: Bearer <token>` for protected routes. `A` = admin only.
 | GET | `/payments/:id` | A | Receipt (booking + service + customer) |
 | PATCH | `/payments/:id` | A | Mark paid (only when booking is ready/delivered/claimed) |
 
-Automated API tests: [`docs/postman/LaundryHops.postman_collection.json`](docs/postman/LaundryHops.postman_collection.json). Endpoint contracts, response envelopes, and error codes: [`docs/api-reference.md`](docs/api-reference.md).
+Automated API tests: [`docs/postman/LaundryHops.postman_collection.json`](docs/postman/LaundryHops.postman_collection.json) · import/run guide: [`docs/postman/README.md`](docs/postman/README.md). Endpoint contracts, response envelopes, and error codes: [`docs/api-reference.md`](docs/api-reference.md).
 
 ---
 
@@ -269,7 +269,7 @@ npm run smoke-test
 # → 30 passed, 0 failed
 ```
 
-Postman: import the collection and environment from `docs/postman/`, select **LaundryHops Local**, then run the collection top-to-bottom.
+Postman: import the collection and environment from `docs/postman/`, select **LaundryHops Local**, then run the collection top-to-bottom. See [`docs/postman/README.md`](docs/postman/README.md) for the GUI/Newman steps and troubleshooting.
 
 Manual QA: [`docs/qa/test-cases.md`](docs/qa/test-cases.md) · regression: [`docs/qa/regression-checklist.md`](docs/qa/regression-checklist.md) · bugs: [`docs/qa/bug-report-template.md`](docs/qa/bug-report-template.md).
 
