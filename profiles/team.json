@@ -1,0 +1,32 @@
+{
+  "project": "LaundryHops",
+  "team": "Team Jojo",
+  "githubOrganization": "https://github.com/Team-Jojo",
+  "repository": "https://github.com/Team-Jojo/LaundryHops-IS",
+  "members": [
+    {
+      "name": "Christian Mark Baje",
+      "role": "Back End Developer",
+      "email": "bajechristianmark@gmail.com",
+      "ownedAreas": ["backend/src", "backend/migrations", "backend/seeders", "backend/package.json"]
+    },
+    {
+      "name": "Bon Barry Brioso",
+      "role": "Front End Developer",
+      "email": "briosobonbarry@gmail.com",
+      "ownedAreas": ["frontend"]
+    },
+    {
+      "name": "Cipreano Mellomida",
+      "role": "QA Tester",
+      "email": null,
+      "ownedAreas": ["docs/qa", "docs/postman", "backend/scripts/smoke-test.js"]
+    },
+    {
+      "name": "Regie Inding",
+      "role": "Project Manager / Documentation Lead",
+      "email": "regieinding2006@gmail.com",
+      "ownedAreas": ["Plan.md", "README.md", "TEAM_FILES.md", "docs/database", "docs/milestones", "docs/demo-walkthrough.md", "docs/project-documentation"]
+    }
+  ]
+}
