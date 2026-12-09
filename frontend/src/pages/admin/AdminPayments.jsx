@@ -3,11 +3,13 @@ import { api, errMsg } from '../../services/api';
 import StatusBadge from '../../components/StatusBadge';
 import { toast } from '../../components/Toast';
 import { formatMoney, prettyDateTime } from '../../constants';
+import LoadingState from '../../components/LoadingState';
 
 export default function AdminPayments() {
   const [payments, setPayments] = useState(null);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const [busyId, setBusyId] = useState(null);
 
   const load = useCallback(() => {
     setError('');
@@ -22,12 +24,15 @@ export default function AdminPayments() {
   useEffect(load, [load]);
 
   const markPaid = async (payment) => {
+    setBusyId(payment.id);
     try {
       await api.patch(`/payments/${payment.id}`);
       toast(`Payment #${payment.id} recorded as paid (${formatMoney(payment.amount)}).`, 'success');
       load();
     } catch (e) {
       toast(errMsg(e), 'error');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -52,7 +57,7 @@ export default function AdminPayments() {
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
-      {!payments && !error && <p className="muted">Loading payments…</p>}
+      {!payments && !error && <LoadingState label="Loading payments…" rows={5} />}
       {payments && payments.length === 0 && (
         <div className="empty-state">No payment records{status ? ` with status "${status}"` : ''}.</div>
       )}
@@ -93,8 +98,8 @@ export default function AdminPayments() {
                     <td>{p.paid_at ? prettyDateTime(p.paid_at) : '—'}</td>
                     <td>
                       {p.status === 'unpaid' ? (
-                        <button className="btn btn-success btn-sm" onClick={() => markPaid(p)}>
-                          Mark as paid
+                        <button className="btn btn-success btn-sm" onClick={() => markPaid(p)} disabled={busyId === p.id}>
+                          {busyId === p.id ? 'Saving…' : 'Mark as paid'}
                         </button>
                       ) : (
                         <span className="muted small">settled</span>

@@ -1,6 +1,8 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import ToastHost from './components/Toast';
+import PageTransition from './components/PageTransition';
+import LoadingState from './components/LoadingState';
 import { useAuth } from './context/AuthContext';
 
 import Catalog from './pages/Catalog';
@@ -19,7 +21,7 @@ import AdminAudit from './pages/admin/AdminAudit';
 
 function Protected({ children, adminOnly = false }) {
   const { user, ready } = useAuth();
-  if (!ready) return <div className="empty-state">Loading…</div>;
+  if (!ready) return <LoadingState label="Preparing your session…" />;
   if (!user) return <Navigate to="/login" replace />;
   if (adminOnly && user.role !== 'admin') return <Navigate to="/" replace />;
   return children;
@@ -29,8 +31,10 @@ export default function App() {
   return (
     <div className="app">
       <Navbar />
-      <main className="container">
-        <Routes>
+      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <main className="container" id="main-content" tabIndex="-1">
+        <PageTransition>
+          <Routes>
           <Route path="/" element={<Catalog />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
@@ -115,7 +119,8 @@ export default function App() {
             }
           />
           <Route path="*" element={<div className="empty-state">Page not found.</div>} />
-        </Routes>
+          </Routes>
+        </PageTransition>
       </main>
       <footer className="footer">
         LaundryHops · Team Jojo · School Capstone Project 2026
